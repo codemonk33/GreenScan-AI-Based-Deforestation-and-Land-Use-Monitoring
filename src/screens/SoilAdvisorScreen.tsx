@@ -11,6 +11,7 @@ import {
   TouchableOpacity,
   View,
 } from 'react-native';
+import { NativeStackScreenProps } from '@react-navigation/native-stack';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { BottomNavBar, TabType } from '../components/BottomNavBar';
 import { GlassCard } from '../components/GlassCard';
@@ -20,10 +21,9 @@ import { ApiClient } from '../services/apiClient';
 import { SoilIntelligenceService } from '../services/soilIntelligenceService';
 import { Colors } from '../theme/colors';
 import { CultivatedField, SoilRecommendation } from '../types/agri';
+import { RootStackParamList } from '../../App';
 
-interface Props {
-  navigation: any;
-}
+type Props = NativeStackScreenProps<RootStackParamList, 'SoilAdvisor'>;
 
 export const SoilAdvisorScreen: React.FC<Props> = ({ navigation }) => {
   const insets = useSafeAreaInsets();
@@ -71,6 +71,8 @@ export const SoilAdvisorScreen: React.FC<Props> = ({ navigation }) => {
       navigation.navigate('Dashboard');
     } else if (tab === 'map') {
       navigation.navigate('AgriMonitor');
+    } else if (tab === 'profile') {
+      navigation.navigate('Profile');
     }
   };
 

@@ -4,22 +4,23 @@
  */
 import React, { useEffect, useState } from 'react';
 import {
+  Alert,
   StyleSheet,
   Text,
   TouchableOpacity,
   View,
 } from 'react-native';
+import { NativeStackScreenProps } from '@react-navigation/native-stack';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { BottomNavBar, TabType } from '../components/BottomNavBar';
 import { CropStatusLegend } from '../components/CropStatusLegend';
 import { CULTIVATED_FIELDS } from '../data/mockAgriData';
 import { ApiClient } from '../services/apiClient';
-import { Colors } from '../theme/colors';
+import { Colors, HealthStatusColors } from '../theme/colors';
 import { CultivatedField } from '../types/agri';
+import { RootStackParamList } from '../../App';
 
-interface Props {
-  navigation: any;
-}
+type Props = NativeStackScreenProps<RootStackParamList, 'AgriMonitor'>;
 
 export const AgriMonitorScreen: React.FC<Props> = ({ navigation }) => {
   const insets = useSafeAreaInsets();
@@ -47,6 +48,8 @@ export const AgriMonitorScreen: React.FC<Props> = ({ navigation }) => {
       navigation.navigate('Dashboard');
     } else if (tab === 'crops') {
       navigation.navigate('SoilAdvisor');
+    } else if (tab === 'profile') {
+      navigation.navigate('Profile');
     }
   };
 
@@ -128,7 +131,18 @@ export const AgriMonitorScreen: React.FC<Props> = ({ navigation }) => {
 
         <TouchableOpacity
           style={styles.circleNavBtn}
-          onPress={() => {}}
+          onPress={() => {
+            Alert.alert(
+              '🛰️ Satellite Spectrum Layers',
+              'Select multispectral satellite layer to overlay on active farm parcels:',
+              [
+                { text: '🌿 NDVI (Vegetation Vigor & Chlorophyll)', onPress: () => {} },
+                { text: '💧 NDWI (Canopy Water Stress)', onPress: () => {} },
+                { text: '🌾 RedEdge (Crop Nitrogen Density)', onPress: () => {} },
+                { text: 'Cancel', style: 'cancel' },
+              ],
+            );
+          }}
           accessibilityLabel="Filter layers"
         >
           <Text style={styles.navBtnIcon}>🎚️</Text>
@@ -153,7 +167,7 @@ export const AgriMonitorScreen: React.FC<Props> = ({ navigation }) => {
             </View>
 
             <View style={styles.statusIndicatorRow}>
-              <View style={[styles.statusDot, { backgroundColor: Colors[selectedField.healthStatus] }]} />
+              <View style={[styles.statusDot, { backgroundColor: HealthStatusColors[selectedField.healthStatus] }]} />
               <Text style={styles.statusText}>
                 {selectedField.healthStatus.charAt(0).toUpperCase() + selectedField.healthStatus.slice(1)}
               </Text>

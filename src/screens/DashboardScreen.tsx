@@ -13,22 +13,24 @@ import {
   TouchableOpacity,
   View,
 } from 'react-native';
+import { NativeStackScreenProps } from '@react-navigation/native-stack';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { BottomNavBar, TabType } from '../components/BottomNavBar';
 import { GlassCard } from '../components/GlassCard';
 import { GradientBackground } from '../components/GradientBackground';
 import { ProduceItem } from '../components/ProduceItem';
+import { useAuth } from '../context/AuthContext';
 import { CULTIVATED_FIELDS, FARM_PRODUCES, USER_PROFILE } from '../data/mockAgriData';
 import { ApiClient } from '../services/apiClient';
 import { Colors } from '../theme/colors';
 import { CultivatedField } from '../types/agri';
+import { RootStackParamList } from '../../App';
 
-interface Props {
-  navigation: any;
-}
+type Props = NativeStackScreenProps<RootStackParamList, 'Dashboard'>;
 
 export const DashboardScreen: React.FC<Props> = ({ navigation }) => {
   const insets = useSafeAreaInsets();
+  const { farmer } = useAuth();
   const [fields, setFields] = useState<CultivatedField[]>(CULTIVATED_FIELDS);
   const [loading, setLoading] = useState<boolean>(true);
   const [refreshing, setRefreshing] = useState<boolean>(false);
@@ -70,6 +72,8 @@ export const DashboardScreen: React.FC<Props> = ({ navigation }) => {
       navigation.navigate('SoilAdvisor');
     } else if (tab === 'map') {
       navigation.navigate('AgriMonitor');
+    } else if (tab === 'profile') {
+      navigation.navigate('Profile');
     }
   };
 
@@ -97,27 +101,27 @@ export const DashboardScreen: React.FC<Props> = ({ navigation }) => {
               </View>
               <View>
                 <Text style={styles.greetingText}>Good Morning 👋</Text>
-                <Text style={styles.farmerName}>{USER_PROFILE.name}</Text>
+                <Text style={styles.farmerName}>{farmer?.name || USER_PROFILE.name}</Text>
               </View>
             </View>
 
             <View style={styles.headerActions}>
               <TouchableOpacity
                 style={styles.actionCircle}
-                onPress={() => {}}
+                onPress={() => navigation.navigate('Profile')}
                 accessibilityLabel="Notifications"
               >
                 <Text style={styles.actionEmoji}>🔔</Text>
-                {USER_PROFILE.unreadAlertsCount > 0 && (
+                {(farmer?.unreadNotifications ?? USER_PROFILE.unreadAlertsCount) > 0 && (
                   <View style={styles.unreadBadge} />
                 )}
               </TouchableOpacity>
               <TouchableOpacity
                 style={styles.avatarCircle}
-                onPress={() => {}}
+                onPress={() => navigation.navigate('Profile')}
                 accessibilityLabel="Profile"
               >
-                <Text style={styles.avatarEmoji}>{USER_PROFILE.avatarEmoji}</Text>
+                <Text style={styles.avatarEmoji}>{farmer?.avatarEmoji || USER_PROFILE.avatarEmoji}</Text>
               </TouchableOpacity>
             </View>
           </View>

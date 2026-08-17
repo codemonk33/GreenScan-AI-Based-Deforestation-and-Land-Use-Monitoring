@@ -5,27 +5,24 @@
 import React, { useEffect, useState } from 'react';
 import {
   ActivityIndicator,
+  Alert,
   ScrollView,
+  Share,
   StyleSheet,
   Text,
   TouchableOpacity,
   View,
 } from 'react-native';
+import { NativeStackScreenProps } from '@react-navigation/native-stack';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { MetricBadge } from '../components/MetricBadge';
 import { CULTIVATED_FIELDS } from '../data/mockAgriData';
 import { ApiClient } from '../services/apiClient';
-import { Colors } from '../theme/colors';
+import { Colors, HealthStatusColors } from '../theme/colors';
 import { CultivatedField } from '../types/agri';
+import { RootStackParamList } from '../../App';
 
-interface Props {
-  navigation: any;
-  route?: {
-    params?: {
-      fieldId?: string;
-    };
-  };
-}
+type Props = NativeStackScreenProps<RootStackParamList, 'FieldDetails'>;
 
 export const FieldDetailsScreen: React.FC<Props> = ({ navigation, route }) => {
   const insets = useSafeAreaInsets();
@@ -77,7 +74,31 @@ export const FieldDetailsScreen: React.FC<Props> = ({ navigation, route }) => {
 
         <TouchableOpacity
           style={styles.circleNavBtn}
-          onPress={() => {}}
+          onPress={() => {
+            Alert.alert(
+              `Field Options: ${field.name}`,
+              `Crop: ${field.cropType}\nHealth Score: ${field.healthScore}%\nSoil Moisture: ${field.soilMoisture}%\nPest Risk: ${field.pestRisk}%`,
+              [
+                {
+                  text: '📤 Share Health Report',
+                  onPress: () => {
+                    Share.share({
+                      message: `🌾 GreenScan AI Report for ${field.name} (${field.cropType})\n• Crop Health: ${field.healthScore}%\n• Soil Moisture: ${field.soilMoisture}%\n• Status: ${field.statusLabel}\n• Satellite Sync: ${field.satelliteLastUpdated}`,
+                    });
+                  },
+                },
+                {
+                  text: '🧪 Soil Recommendations',
+                  onPress: () => navigation.navigate('SoilAdvisor'),
+                },
+                {
+                  text: '🗺️ Satellite Map View',
+                  onPress: () => navigation.navigate('AgriMonitor'),
+                },
+                { text: 'Cancel', style: 'cancel' },
+              ],
+            );
+          }}
           accessibilityLabel="Options Menu"
         >
           <Text style={styles.navBtnIcon}>☰</Text>
@@ -124,7 +145,7 @@ export const FieldDetailsScreen: React.FC<Props> = ({ navigation, route }) => {
                 <Text style={styles.sheetFieldSub}>{field.cropType} • {field.areaAcres} Acres</Text>
               </View>
               <View style={styles.statusPill}>
-                <View style={[styles.statusDot, { backgroundColor: Colors[field.healthStatus] }]} />
+              <View style={[styles.statusDot, { backgroundColor: HealthStatusColors[field.healthStatus] }]} />
                 <Text style={styles.statusPillText}>{field.statusLabel}</Text>
               </View>
             </View>

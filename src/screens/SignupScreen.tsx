@@ -28,6 +28,7 @@ import { GradientBackground } from '../components/GradientBackground';
 import { PrimaryButton } from '../components/PrimaryButton';
 import { Colors } from '../theme/colors';
 import { RootStackParamList } from '../../App';
+import { useAuth } from '../context/AuthContext';
 
 type Props = NativeStackScreenProps<RootStackParamList, 'Signup'>;
 
@@ -79,9 +80,11 @@ const validate = (
 
 export const SignupScreen: React.FC<Props> = ({ navigation }) => {
   const insets = useSafeAreaInsets();
+  const { signup } = useAuth();
 
   // Form state
   const [name, setName] = useState('');
+  const [farmName, setFarmName] = useState('');
   const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
   const [confirmPassword, setConfirmPassword] = useState('');
@@ -102,19 +105,21 @@ export const SignupScreen: React.FC<Props> = ({ navigation }) => {
     ]).start();
   }, [fadeAnim, slideAnim]);
 
-  const handleSignup = () => {
+  const handleSignup = async () => {
     Keyboard.dismiss();
     const validationErrors = validate(name, email, password, confirmPassword, agreed);
     setErrors(validationErrors);
     if (Object.keys(validationErrors).length > 0) { return; }
 
     setLoading(true);
-    // Simulate network request – replace with your API call
-    setTimeout(() => {
-      setLoading(false);
-      // On success → navigate to main app or back to login
-      navigation.navigate('Login');
-    }, 1800);
+    const result = await signup(name.trim(), email.trim().toLowerCase(), password, farmName.trim());
+    setLoading(false);
+
+    if (result.success) {
+      navigation.replace('Dashboard');
+    } else {
+      setErrors({ api: result.message || 'Registration failed. Try again.' });
+    }
   };
 
   const clearError = (key: string) =>
@@ -178,6 +183,14 @@ export const SignupScreen: React.FC<Props> = ({ navigation }) => {
                 onChangeText={t => { setName(t); clearError('name'); }}
                 autoComplete="name"
                 error={errors.name}
+              />
+              <AuthInput
+                label="Farm / Valley Name"
+                icon="🚜"
+                placeholder="e.g. Green Valley Farm"
+                value={farmName}
+                onChangeText={t => { setFarmName(t); clearError('farmName'); }}
+                error={errors.farmName}
               />
               <AuthInput
                 label="Email"
@@ -252,6 +265,12 @@ export const SignupScreen: React.FC<Props> = ({ navigation }) => {
               </TouchableOpacity>
               {errors.terms ? (
                 <Text style={styles.termsError}>{errors.terms}</Text>
+              ) : null}
+
+              {errors.api ? (
+                <View style={styles.apiErrorBanner}>
+                  <Text style={styles.apiErrorText}>⚠️  {errors.api}</Text>
+                </View>
               ) : null}
 
               <PrimaryButton
@@ -410,4 +429,20 @@ const styles = StyleSheet.create({
   },
   loginText: { color: Colors.textSecondary, fontSize: 14 },
   loginLink: { color: Colors.primary, fontSize: 14, fontWeight: '700' },
+  // API Error
+  apiErrorBanner: {
+    backgroundColor: 'rgba(231, 111, 81, 0.18)',
+    borderWidth: 1,
+    borderColor: Colors.borderError,
+    borderRadius: 12,
+    paddingVertical: 10,
+    paddingHorizontal: 14,
+    marginBottom: 14,
+  },
+  apiErrorText: {
+    color: Colors.error,
+    fontSize: 13,
+    fontWeight: '500',
+    textAlign: 'center',
+  },
 });

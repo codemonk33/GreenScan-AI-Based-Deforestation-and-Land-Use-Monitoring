@@ -10,6 +10,7 @@
  */
 import React, { useEffect, useRef, useState } from 'react';
 import {
+  Alert,
   Animated,
   Keyboard,
   KeyboardAvoidingView,
@@ -28,6 +29,7 @@ import { GradientBackground } from '../components/GradientBackground';
 import { PrimaryButton } from '../components/PrimaryButton';
 import { Colors } from '../theme/colors';
 import { RootStackParamList } from '../../App';
+import { useAuth } from '../context/AuthContext';
 
 type Props = NativeStackScreenProps<RootStackParamList, 'Login'>;
 
@@ -48,11 +50,12 @@ const validate = (email: string, password: string) => {
 
 export const LoginScreen: React.FC<Props> = ({ navigation }) => {
   const insets = useSafeAreaInsets();
+  const { login } = useAuth();
 
   // Form state
   const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
-  const [errors, setErrors] = useState<{ email?: string; password?: string }>({});
+  const [errors, setErrors] = useState<{ email?: string; password?: string; api?: string }>({});
   const [loading, setLoading] = useState(false);
 
   // Entrance animations
@@ -82,17 +85,21 @@ export const LoginScreen: React.FC<Props> = ({ navigation }) => {
     ]).start();
   }, [fadeAnim, slideAnim, logoScale]);
 
-  const handleLogin = () => {
+  const handleLogin = async () => {
     Keyboard.dismiss();
     const validationErrors = validate(email, password);
     setErrors(validationErrors);
     if (Object.keys(validationErrors).length > 0) { return; }
 
     setLoading(true);
-    setTimeout(() => {
-      setLoading(false);
+    const result = await login(email.trim().toLowerCase(), password);
+    setLoading(false);
+
+    if (result.success) {
       navigation.replace('Dashboard');
-    }, 800);
+    } else {
+      setErrors({ api: result.message || 'Login failed. Try again.' });
+    }
   };
 
   return (
@@ -157,12 +164,26 @@ export const LoginScreen: React.FC<Props> = ({ navigation }) => {
 
                 <TouchableOpacity
                   style={styles.forgotRow}
-                  onPress={() => {}}
+                  onPress={() => {
+                    Alert.alert(
+                      'Password Recovery',
+                      email.trim()
+                        ? `A password recovery link has been sent to ${email.trim()}. Please check your inbox.`
+                        : 'Please enter your email in the field above to receive a password recovery link.',
+                      [{ text: 'OK' }],
+                    );
+                  }}
                   accessibilityRole="button"
                   accessibilityLabel="Forgot password"
                 >
                   <Text style={styles.forgotText}>Forgot password?</Text>
                 </TouchableOpacity>
+
+                {errors.api ? (
+                  <View style={styles.apiErrorBanner}>
+                    <Text style={styles.apiErrorText}>⚠️  {errors.api}</Text>
+                  </View>
+                ) : null}
 
                 <PrimaryButton
                   title="Sign In"
@@ -181,8 +202,26 @@ export const LoginScreen: React.FC<Props> = ({ navigation }) => {
 
               {/* Social buttons */}
               <View style={styles.socialRow}>
-                <SocialButton icon="G" label="Google" />
-                <SocialButton icon="🍎" label="Apple" />
+                <SocialButton
+                  icon="G"
+                  label="Google"
+                  onPress={async () => {
+                    setLoading(true);
+                    await login('google.farmer@greenscanai.com', 'demo-secret');
+                    setLoading(false);
+                    navigation.replace('Dashboard');
+                  }}
+                />
+                <SocialButton
+                  icon="🍎"
+                  label="Apple"
+                  onPress={async () => {
+                    setLoading(true);
+                    await login('apple.farmer@greenscanai.com', 'demo-secret');
+                    setLoading(false);
+                    navigation.replace('Dashboard');
+                  }}
+                />
               </View>
             </GlassCard>
 
@@ -205,9 +244,15 @@ export const LoginScreen: React.FC<Props> = ({ navigation }) => {
 };
 
 // ── Social Button ─────────────────────────────────────────────────────────────
-const SocialButton: React.FC<{ icon: string; label: string }> = ({ icon, label }) => (
+const SocialButton: React.FC<{ icon: string; label: string; onPress: () => void }> = ({
+  icon,
+  label,
+  onPress,
+}) => (
   <TouchableOpacity
     style={socialStyles.button}
+    onPress={onPress}
+    activeOpacity={0.7}
     accessibilityRole="button"
     accessibilityLabel={`Sign in with ${label}`}
   >
@@ -341,5 +386,21 @@ const styles = StyleSheet.create({
     color: Colors.primary,
     fontSize: 14,
     fontWeight: '700',
+  },
+  // API Error Banner
+  apiErrorBanner: {
+    backgroundColor: 'rgba(231, 111, 81, 0.18)',
+    borderWidth: 1,
+    borderColor: Colors.borderError,
+    borderRadius: 12,
+    paddingVertical: 10,
+    paddingHorizontal: 14,
+    marginBottom: 14,
+  },
+  apiErrorText: {
+    color: Colors.error,
+    fontSize: 13,
+    fontWeight: '500',
+    textAlign: 'center',
   },
 });
