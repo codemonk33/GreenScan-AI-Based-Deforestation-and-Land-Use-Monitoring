@@ -1,0 +1,11 @@
+{
+  // Prevent the Java extension from treating node_modules as Java projects
+  "java.import.exclusions": [
+    "**/node_modules/**",
+    "**/.git/**",
+    "**/android/build/**"
+  ],
+  // Disable auto-detection of Java projects in node_modules
+  "java.project.importOnFirstTimeStartup": "disabled",
+  "java.compile.nullAnalysis.mode": "disabled"
+}
